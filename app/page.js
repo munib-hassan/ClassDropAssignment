@@ -70,10 +70,15 @@ export default function StudentSubmissionPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          name: fullName.trim(),
+          student_name: fullName.trim(),
+          full_name: fullName.trim(),
           fileName: file.name,
           fileType: file.type || "application/pdf",
           rollNumber: rollNumber.trim(),
+          roll_no: rollNumber.trim(),
           assignmentId,
+          assignment_id: assignmentId,
         }),
       });
       const urlData = await urlRes.json();
@@ -98,13 +103,17 @@ export default function StudentSubmissionPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          name: fullName.trim(),
           student_name: fullName.trim(),
           full_name: fullName.trim(),
           roll_number: rollNumber.trim(),
           roll_no: rollNumber.trim(),
+          rollNumber: rollNumber.trim(),
           subject_id: subjectId,
           assignment_id: assignmentId,
+          assignmentId: assignmentId,
           file_path: urlData.path || urlData.filePath || urlData.file_path,
+          filePath: urlData.path || urlData.filePath || urlData.file_path,
           file_size: file.size,
         }),
       });

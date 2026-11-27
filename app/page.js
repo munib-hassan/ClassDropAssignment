@@ -120,7 +120,7 @@ export default function StudentSubmissionPage() {
         <label>Full name</label>
         <input
           type="text"
-          placeholder="e.g. Ali Khan"
+          placeholder="e.g. Munib Hassan"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           required
@@ -129,7 +129,7 @@ export default function StudentSubmissionPage() {
         <label style={{ marginTop: 12 }}>Roll number</label>
         <input
           type="text"
-          placeholder="e.g. SP26-BSE-053"
+          placeholder="e.g. SP26-BSE-069"
           value={rollNumber}
           onChange={(e) => setRollNumber(e.target.value)}
           required

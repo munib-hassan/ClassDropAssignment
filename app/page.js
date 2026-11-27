@@ -2,6 +2,57 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+const THEMES = {
+  dark: {
+    label: "Dark",
+    dot: "#6366f1",
+    bg: "#0b0f19",
+    card: "#111827",
+    text: "#f9fafb",
+    muted: "#9ca3af",
+    inputBg: "#0f172a",
+    border: "rgba(255, 255, 255, 0.15)",
+    accent: "#6366f1",
+    accentText: "#ffffff",
+  },
+  green: {
+    label: "Green",
+    dot: "#10b981",
+    bg: "#051b14",
+    card: "#0a291f",
+    text: "#ecfdf5",
+    muted: "#6ee7b7",
+    inputBg: "#041510",
+    border: "rgba(16, 185, 129, 0.28)",
+    accent: "#10b981",
+    accentText: "#042f2e",
+  },
+  brown: {
+    label: "Brown",
+    dot: "#d97706",
+    bg: "#1c1410",
+    card: "#291e18",
+    text: "#fef3c7",
+    muted: "#d6bc9c",
+    inputBg: "#17100c",
+    border: "rgba(217, 119, 6, 0.28)",
+    accent: "#d97706",
+    accentText: "#ffffff",
+  },
+  light: {
+    label: "Light",
+    dot: "#2563eb",
+    bg: "#f3f4f6",
+    card: "#ffffff",
+    text: "#111827",
+    muted: "#4b5563",
+    inputBg: "#f9fafb",
+    border: "#d1d5db",
+    accent: "#2563eb",
+    accentText: "#ffffff",
+  },
+};
+
 export default function StudentSubmissionPage() {
   const [subjects, setSubjects] = useState([]);
   const [assignments, setAssignments] = useState([]);
@@ -15,6 +66,23 @@ export default function StudentSubmissionPage() {
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [isError, setIsError] = useState(false);
+  const [themeKey, setThemeKey] = useState("dark");
+
+  const t = THEMES[themeKey] || THEMES.dark;
+
+  useEffect(() => {
+    const saved = localStorage.getItem("classdrop_theme");
+    if (saved && THEMES[saved]) {
+      setThemeKey(saved);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.body.style.backgroundColor = t.bg;
+    document.body.style.color = t.text;
+    document.body.style.transition = "background-color 0.25s ease, color 0.25s ease";
+    localStorage.setItem("classdrop_theme", themeKey);
+  }, [themeKey, t]);
 
   useEffect(() => {
     async function loadOptions() {
@@ -102,46 +170,113 @@ export default function StudentSubmissionPage() {
     setIsError(false);
   }
 
+  const inputStyle = {
+    backgroundColor: t.inputBg,
+    color: t.text,
+    border: `1px solid ${t.border}`,
+  };
+
   return (
-    <main className="wrap">
+    <main className="wrap" style={{ color: t.text }}>
+      {/* Theme Color Selector Bar */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end",
+          alignItems: "center",
+          gap: 6,
+          marginBottom: 14,
+          flexWrap: "wrap",
+        }}
+      >
+        <span style={{ fontSize: 12, color: t.muted, marginRight: 4 }}>
+          Theme:
+        </span>
+        {Object.entries(THEMES).map(([key, item]) => {
+          const active = themeKey === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setThemeKey(key)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "4px 10px",
+                fontSize: 12,
+                fontWeight: active ? 700 : 500,
+                borderRadius: 999,
+                cursor: "pointer",
+                backgroundColor: active ? t.accent : t.card,
+                color: active ? t.accentText : t.text,
+                border: `1px solid ${active ? t.accent : t.border}`,
+                width: "auto",
+              }}
+            >
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  backgroundColor: active ? t.accentText : item.dot,
+                }}
+              />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
       <header>
         <div>
-          <h1>Submit your assignment</h1>
-          <p className="muted" style={{ marginTop: 4 }}>
+          <h1 style={{ color: t.text }}>Submit your assignment</h1>
+          <p style={{ marginTop: 4, color: t.muted }}>
             Fill in your details and attach your PDF.
           </p>
         </div>
-        <Link href="/cr" className="muted" style={{ fontSize: 13 }}>
+        <Link href="/cr" style={{ fontSize: 13, color: t.muted }}>
           CR Login →
         </Link>
       </header>
 
-      <form className="card" onSubmit={handleSubmit}>
-        <label>Full name</label>
+      <form
+        className="card"
+        onSubmit={handleSubmit}
+        style={{
+          backgroundColor: t.card,
+          border: `1px solid ${t.border}`,
+          color: t.text,
+        }}
+      >
+        <label style={{ color: t.text }}>Full name</label>
         <input
           type="text"
           placeholder="e.g. Munib Hassan"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
+          style={inputStyle}
           required
         />
 
-        <label style={{ marginTop: 12 }}>Roll number</label>
+        <label style={{ marginTop: 12, color: t.text }}>Roll number</label>
         <input
           type="text"
           placeholder="e.g. SP26-BSE-069"
           value={rollNumber}
           onChange={(e) => setRollNumber(e.target.value)}
+          style={inputStyle}
           required
         />
 
-        <label style={{ marginTop: 12 }}>Subject</label>
+        <label style={{ marginTop: 12, color: t.text }}>Subject</label>
         <select
           value={subjectId}
           onChange={(e) => {
             setSubjectId(e.target.value);
             setAssignmentId("");
           }}
+          style={inputStyle}
           required
         >
           <option value="">Select your subject</option>
@@ -152,11 +287,12 @@ export default function StudentSubmissionPage() {
           ))}
         </select>
 
-        <label style={{ marginTop: 12 }}>Assignment</label>
+        <label style={{ marginTop: 12, color: t.text }}>Assignment</label>
         <select
           value={assignmentId}
           onChange={(e) => setAssignmentId(e.target.value)}
           disabled={!subjectId}
+          style={inputStyle}
           required
         >
           <option value="">
@@ -173,11 +309,13 @@ export default function StudentSubmissionPage() {
           style={{
             marginTop: 16,
             display: "block",
-            border: "1px dashed rgba(255,255,255,0.25)",
+            border: `1px dashed ${t.border}`,
+            backgroundColor: t.inputBg,
             borderRadius: 10,
             padding: 20,
             textAlign: "center",
             cursor: "pointer",
+            color: t.text,
           }}
         >
           <input
@@ -189,7 +327,7 @@ export default function StudentSubmissionPage() {
           <div style={{ fontWeight: 600 }}>
             {file ? `Selected: ${file.name}` : "⬆ Choose PDF file"}
           </div>
-          <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+          <div style={{ fontSize: 12, marginTop: 4, color: t.muted }}>
             PDF only · Maximum 4.5 MB
           </div>
         </label>
@@ -199,7 +337,7 @@ export default function StudentSubmissionPage() {
             style={{
               marginTop: 12,
               fontWeight: 600,
-              color: isError ? "#f87171" : "#4ade80",
+              color: isError ? "#ef4444" : "#22c55e",
             }}
           >
             {statusMsg}
@@ -207,10 +345,28 @@ export default function StudentSubmissionPage() {
         )}
 
         <div className="row" style={{ marginTop: 16, display: "flex", gap: 10 }}>
-          <button type="submit" disabled={submitting} style={{ flex: 1 }}>
+          <button
+            type="submit"
+            disabled={submitting}
+            style={{
+              flex: 1,
+              backgroundColor: t.accent,
+              color: t.accentText,
+              border: "none",
+            }}
+          >
             {submitting ? "Submitting..." : "Submit assignment"}
           </button>
-          <button type="button" className="ghost" onClick={handleReset}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={handleReset}
+            style={{
+              color: t.text,
+              border: `1px solid ${t.border}`,
+              backgroundColor: "transparent",
+            }}
+          >
             Reset
           </button>
         </div>

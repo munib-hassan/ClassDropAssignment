@@ -1,27 +1,44 @@
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 
-const ROLL = /^[A-Z]{2}\d{2}-[A-Z]{3}-\d{3}$/;
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
 export async function POST(req) {
-  const { assignmentId, fullName, rollNo, size } = await req.json();
-  const roll = String(rollNo || "").trim().toUpperCase();
-  const name = String(fullName || "").trim();
+  try {
+    const body = await req.json();
+    const studentName = (body.name || body.fullName || body.student_name || body.full_name || "").trim();
+    const rollNumber = (body.rollNumber || body.roll_number || body.roll_no || "").trim();
+    const fileName = body.fileName || body.file_name || "assignment.pdf";
 
-  if (!name) return Response.json({ error: "Name required" }, { status: 400 });
-  if (!ROLL.test(roll))
-    return Response.json({ error: "Roll number format: SP26-BSE-053" }, { status: 400 });
-  if (!size || size > 20 * 1024 * 1024)
-    return Response.json({ error: "File must be under 20 MB" }, { status: 400 });
+    if (!studentName) {
+      return NextResponse.json({ error: "Name required" }, { status: 400 });
+    }
+    if (!rollNumber) {
+      return NextResponse.json({ error: "Roll number required" }, { status: 400 });
+    }
 
-  const { data: a } = await supabaseAdmin
-    .from("assignments").select("id").eq("id", assignmentId).single();
-  if (!a) return Response.json({ error: "Invalid assignment" }, { status: 400 });
+    const safeRoll = rollNumber.replace(/[^a-zA-Z0-9-_]/g, "_");
+    const safeName = studentName.replace(/[^a-zA-Z0-9-_]/g, "_");
+    const filePath = `${Date.now()}_${safeRoll}_${safeName}.pdf`;
 
-  const path = `${assignmentId}/${roll}.pdf`;
-  const { data, error } = await supabaseAdmin.storage
-    .from("submissions")
-    .createSignedUploadUrl(path, { upsert: true });
-  if (error) return Response.json({ error: error.message }, { status: 500 });
+    const { data, error } = await supabaseAdmin.storage
+      .from("assignments")
+      .createSignedUploadUrl(filePath);
 
-  return Response.json({ path, token: data.token });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      signedUrl: data.signedUrl,
+      uploadUrl: data.signedUrl,
+      path: filePath,
+      filePath,
+    });
+  } catch (err) {
+    return NextResponse.json({ error: err.message || "Server error" }, { status: 500 });
+  }
 }

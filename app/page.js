@@ -58,68 +58,28 @@ export default function StudentSubmissionPage() {
       return;
     }
 
-    if (file.size > 20 * 1024 * 1024) {
+    if (file.size > 4.5 * 1024 * 1024) {
       setIsError(true);
-      setStatusMsg("File size must be less than 20 MB.");
+      setStatusMsg("File size must be less than 4.5 MB.");
       return;
     }
 
     setSubmitting(true);
     try {
-      const urlRes = await fetch("/api/upload-url", {
+      const formData = new FormData();
+      formData.append("name", fullName.trim());
+      formData.append("rollNumber", rollNumber.trim());
+      formData.append("assignmentId", assignmentId);
+      formData.append("file", file);
+
+      const res = await fetch("/api/submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: fullName.trim(),
-          student_name: fullName.trim(),
-          full_name: fullName.trim(),
-          fileName: file.name,
-          fileType: file.type || "application/pdf",
-          rollNumber: rollNumber.trim(),
-          roll_no: rollNumber.trim(),
-          assignmentId,
-          assignment_id: assignmentId,
-        }),
-      });
-      const urlData = await urlRes.json();
-      if (!urlRes.ok) {
-        throw new Error(urlData.error || "Failed to generate upload URL.");
-      }
-
-      const uploadUrl = urlData.signedUrl || urlData.uploadUrl || urlData.url;
-      const uploadRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/pdf",
-        },
-        body: file,
+        body: formData,
       });
 
-      if (!uploadRes.ok) {
-        throw new Error("File upload failed. Please try again.");
-      }
-
-      const compRes = await fetch("/api/complete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: fullName.trim(),
-          student_name: fullName.trim(),
-          full_name: fullName.trim(),
-          roll_number: rollNumber.trim(),
-          roll_no: rollNumber.trim(),
-          rollNumber: rollNumber.trim(),
-          subject_id: subjectId,
-          assignment_id: assignmentId,
-          assignmentId: assignmentId,
-          file_path: urlData.path || urlData.filePath || urlData.file_path,
-          filePath: urlData.path || urlData.filePath || urlData.file_path,
-          file_size: file.size,
-        }),
-      });
-      const compData = await compRes.json();
-      if (!compRes.ok) {
-        throw new Error(compData.error || "Failed to save submission record.");
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to submit assignment.");
       }
 
       setIsError(false);
@@ -230,7 +190,7 @@ export default function StudentSubmissionPage() {
             {file ? `Selected: ${file.name}` : "⬆ Choose PDF file"}
           </div>
           <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-            PDF only · Maximum 20 MB
+            PDF only · Maximum 4.5 MB
           </div>
         </label>
 

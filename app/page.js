@@ -62,6 +62,7 @@ export default function StudentSubmissionPage() {
   const [subjectId, setSubjectId] = useState("");
   const [assignmentId, setAssignmentId] = useState("");
   const [file, setFile] = useState(null);
+  const [fileBytes, setFileBytes] = useState(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
@@ -109,43 +110,81 @@ export default function StudentSubmissionPage() {
       ? assignments.filter((a) => a.subject_id === subjectId)
       : subjects.find((s) => s.id === subjectId)?.assignments || [];
 
+  async function handleFileChange(e) {
+    const picked = e.target.files?.[0] || null;
+    setStatusMsg("");
+    setIsError(false);
+
+    if (!picked) {
+      setFile(null);
+      setFileBytes(null);
+      return;
+    }
+
+    if (picked.type !== "application/pdf" && !picked.name.toLowerCase().endsWith(".pdf")) {
+      setIsError(true);
+      setStatusMsg("Only PDF files are allowed.");
+      setFile(null);
+      setFileBytes(null);
+      return;
+    }
+
+    if (picked.size > 4.5 * 1024 * 1024) {
+      setIsError(true);
+      setStatusMsg("File size must be less than 4.5 MB.");
+      setFile(null);
+      setFileBytes(null);
+      return;
+    }
+
+    try {
+      // Mobile Chrome fix: read file bytes immediately into memory
+      const buffer = await picked.arrayBuffer();
+      setFile(picked);
+      setFileBytes(buffer);
+    } catch (readErr) {
+      setIsError(true);
+      setStatusMsg("Could not read file on mobile. Please download the PDF to your phone storage first and try again.");
+      setFile(null);
+      setFileBytes(null);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setStatusMsg("");
     setIsError(false);
 
-    if (!file) {
+    if (!file || !fileBytes) {
       setIsError(true);
       setStatusMsg("Please select a PDF file.");
       return;
     }
 
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setIsError(true);
-      setStatusMsg("Only PDF files are allowed.");
-      return;
-    }
-
-    if (file.size > 4.5 * 1024 * 1024) {
-      setIsError(true);
-      setStatusMsg("File size must be less than 4.5 MB.");
-      return;
-    }
-
     setSubmitting(true);
     try {
+      // Create a clean memory Blob so mobile browsers never fail mid-upload
+      const cleanBlob = new Blob([fileBytes], { type: "application/pdf" });
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
       const formData = new FormData();
       formData.append("name", fullName.trim());
       formData.append("rollNumber", rollNumber.trim());
       formData.append("assignmentId", assignmentId);
-      formData.append("file", file);
+      formData.append("file", cleanBlob, safeName);
 
       const res = await fetch("/api/submit", {
         method: "POST",
         body: formData,
       });
 
-      const data = await res.json();
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        throw new Error(`Server error (${res.status}). Please try again.`);
+      }
+
       if (!res.ok) {
         throw new Error(data.error || "Failed to submit assignment.");
       }
@@ -153,9 +192,14 @@ export default function StudentSubmissionPage() {
       setIsError(false);
       setStatusMsg("Assignment submitted successfully ✅");
       setFile(null);
+      setFileBytes(null);
     } catch (err) {
       setIsError(true);
-      setStatusMsg(err.message || "Something went wrong during submission.");
+      if (err.message === "Failed to fetch") {
+        setStatusMsg("Network error: Please check your internet connection and try again.");
+      } else {
+        setStatusMsg(err.message || "Something went wrong during submission.");
+      }
     }
     setSubmitting(false);
   }
@@ -166,6 +210,7 @@ export default function StudentSubmissionPage() {
     setSubjectId("");
     setAssignmentId("");
     setFile(null);
+    setFileBytes(null);
     setStatusMsg("");
     setIsError(false);
   }
@@ -322,7 +367,7 @@ export default function StudentSubmissionPage() {
             type="file"
             accept="application/pdf,.pdf"
             style={{ display: "none" }}
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            onChange={handleFileChange}
           />
           <div style={{ fontWeight: 600 }}>
             {file ? `Selected: ${file.name}` : "⬆ Choose PDF file"}
